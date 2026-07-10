@@ -1,0 +1,136 @@
+﻿@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Jost:wght@300;400;500;600&display=swap');
+
+@tailwind utilities;
+
+:root {
+  --ivory: #F3F0E8;
+  --paper: #FBFAF5;
+  --ink: #1B1916;
+  --graphite: #57524B;
+  --stone: #B4ADA2;
+  --stone-soft: #DED8CC;
+  --wine: #6B1622;
+  --wine-deep: #4E0F18;
+  --wine-tint: #F0E4E2;
+  --shadow: 0 18px 50px -28px rgba(27,25,22,.35);
+  --maxw: 1120px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: 'Jost', sans-serif;
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: .005em;
+}
+
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+::selection { background: var(--wine); color: var(--ivory); }
+
+/* ========== SHARED COMPONENTS ========== */
+
+.eyebrow {
+  font-size: .72rem; font-weight: 500; letter-spacing: .32em;
+  text-transform: uppercase; color: var(--wine);
+  display: inline-flex; align-items: center; gap: .7rem;
+}
+.eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--wine); }
+
+.btn {
+  display: inline-block; font-family: 'Jost'; font-size: .74rem;
+  font-weight: 500; letter-spacing: .22em; text-transform: uppercase;
+  padding: 14px 26px; cursor: pointer; border: 1px solid var(--wine); transition: .25s;
+}
+.btn-primary { background: var(--wine); color: var(--ivory); }
+.btn-primary:hover { background: var(--wine-deep); border-color: var(--wine-deep); }
+.btn-ghost { background: transparent; color: var(--ink); border-color: var(--stone); }
+.btn-ghost:hover { border-color: var(--ink); }
+
+/* ========== PUBLIC SITE — NAV ========== */
+
+.pub-nav-links {
+  display: none;
+  gap: 20px;
+  align-items: center;
+  margin-left: 32px;
+}
+.pub-nav-cta { display: none; }
+.pub-hamburger { display: flex; }
+.pub-mobile-menu { display: block; }
+
+@media (min-width: 1024px) {
+  .pub-nav-links { display: flex; }
+  .pub-nav-cta { display: inline-block; }
+  .pub-hamburger { display: none; }
+  .pub-mobile-menu { display: none; }
+}
+
+/* ========== PUBLIC SITE — HERO ========== */
+
+.pub-hero-title { font-size: 3rem; }
+
+@media (min-width: 768px) {
+  .pub-hero-title { font-size: 4.5rem; }
+}
+@media (min-width: 1024px) {
+  .pub-hero-title { font-size: 5.5rem; }
+}
+
+/* ========== PUBLIC SITE — META ŞERİDİ ========== */
+
+.pub-meta {
+  display: flex;
+  flex-direction: column;
+}
+.pub-meta-item {
+  border-bottom: 1px solid var(--stone-soft);
+  padding-right: 0;
+  margin-right: 0;
+}
+
+@media (min-width: 768px) {
+  .pub-meta { flex-direction: row; }
+  .pub-meta-item {
+    border-bottom: none;
+    border-right: 1px solid var(--stone-soft);
+    padding-right: 2rem;
+    margin-right: 2rem;
+  }
+}
+
+/* ========== PUBLIC SITE — KONUŞMACI ŞERİDİ ========== */
+
+.pub-grid-speakers { display: grid; grid-template-columns: 1fr; }
+.pub-spk-border { border-bottom: 1px solid var(--stone-soft); }
+
+@media (min-width: 640px) {
+  .pub-grid-speakers { grid-template-columns: repeat(2, 1fr); }
+  .pub-spk-border { border-bottom: none; border-right: 1px solid var(--stone-soft); }
+}
+@media (min-width: 1024px) {
+  .pub-grid-speakers { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ========== PUBLIC SITE — HAKKINDA & FOOTER ========== */
+
+.pub-grid-about { display: grid; grid-template-columns: 1fr; gap: 2.5rem; }
+.pub-grid-footer { display: grid; grid-template-columns: 1fr; gap: 2.5rem; }
+.pub-grid-2col { display: grid; grid-template-columns: 1fr; gap: 2.5rem; }
+
+@media (min-width: 768px) {
+  .pub-grid-about { grid-template-columns: 1fr 1fr; gap: 4rem; }
+  .pub-grid-footer { grid-template-columns: 2fr 1fr 1fr; }
+  .pub-grid-2col { grid-template-columns: 1fr 1fr; gap: 3.5rem; }
+}

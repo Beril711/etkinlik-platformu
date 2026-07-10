@@ -1,0 +1,89 @@
+version: '3.9'
+
+services:
+  # PostgreSQL Veritabanı
+  postgres:
+    image: postgres:16-alpine
+    container_name: etkinlik-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: etkinlik_user
+      POSTGRES_PASSWORD: etkinlik_pass
+      POSTGRES_DB: etkinlik_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - etkinlik-network
+
+  # NestJS Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: etkinlik-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: etkinlik_user
+      DB_PASS: etkinlik_pass
+      DB_NAME: etkinlik_db
+      JWT_SECRET: super_gizli_jwt_anahtari_degistir
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - '3001:3001'
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - uploads_data:/app/uploads
+    depends_on:
+      - postgres
+    networks:
+      - etkinlik-network
+
+  # Next.js Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: etkinlik-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+    networks:
+      - etkinlik-network
+
+  # Umami Analitik
+  umami:
+    image: ghcr.io/umami-software/umami:postgresql-latest
+    container_name: etkinlik-umami
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://etkinlik_user:etkinlik_pass@postgres:5432/umami_db
+      DATABASE_TYPE: postgresql
+      APP_SECRET: umami_gizli_anahtar_degistir
+    ports:
+      - '3002:3000'
+    depends_on:
+      - postgres
+    networks:
+      - etkinlik-network
+
+volumes:
+  postgres_data:
+  uploads_data:
+
+networks:
+  etkinlik-network:
+    driver: bridge

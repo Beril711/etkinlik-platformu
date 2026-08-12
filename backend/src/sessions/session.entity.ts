@@ -34,6 +34,11 @@ export class Session extends BaseEntity {
   @JoinColumn({ name: 'speakerId' })
   speaker: Speaker;
 
+  /** Eski tek-konuşmacı alanı (geriye dönük uyumluluk için korunuyor). */
   @Column({ nullable: true })
   speakerId: string;
+
+  /** Bir oturuma birden fazla konuşmacı atanabilir. */
+  @Column({ type: 'jsonb', nullable: true })
+  speakerIds: string[];
 }

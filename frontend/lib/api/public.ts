@@ -7,8 +7,6 @@ import type {
   Tenant,
 } from '@/lib/types/public';
 
-// Backend'in gerçek adresini .env.local içinde NEXT_PUBLIC_API_URL olarak tanımla.
-// Örn: NEXT_PUBLIC_API_URL=http://localhost:4000/api
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
 
 class PublicApiError extends Error {
@@ -20,7 +18,6 @@ class PublicApiError extends Error {
 
 async function apiGet<T>(path: string, revalidateSeconds = 0): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
-    // Public sayfalar sık değişmeyen veri gösteriyor; 60 sn'de bir yeniden doğrulanır.
     next: { revalidate: revalidateSeconds },
   });
 
@@ -45,13 +42,12 @@ export async function getTenantEvents(tenantId: string): Promise<Event[]> {
 }
 
 /**
- * Public sitede tek bir "aktif" etkinlik gösteriyoruz: yayınlanmış etkinlikler
- * arasından tarihi en yakın olanı seçiyoruz. Backend'de "aktif etkinlik" alanı
- * eklenirse bu fonksiyon o alana göre güncellenmeli.
+ * Public sitede tek bir "aktif" etkinlik gösteriyoruz: yayınlanmış (isPublished)
+ * ve aktif (isActive) etkinlikler arasından tarihi en yakın olanı seçiyoruz.
  */
 export async function getPublishedEvent(tenantId: string): Promise<Event | null> {
   const events = await getTenantEvents(tenantId);
-  const published = events.filter((e) => e.isActive);
+  const published = events.filter((e) => e.isPublished && e.isActive);
   if (published.length === 0) return null;
 
   published.sort(
@@ -77,16 +73,40 @@ export async function getEventAnnouncements(eventId: string): Promise<Announceme
   return announcements.filter((a) => a.isPublished);
 }
 
+export async function getEventById(eventId: string): Promise<Event | null> {
+  try {
+    return await apiGet<Event>(`/events/${eventId}`);
+  } catch (err) {
+    if (err instanceof PublicApiError && err.status === 404) return null;
+    throw err;
+  }
+}
+
 /**
  * layout.tsx ve page.tsx'in ortak ihtiyacı: tenant + o tenant'ın aktif etkinliği.
  * Tenant bulunamazsa null döner (çağıran taraf notFound() tetikler).
+ *
+ * eventId verilirse (etkinlik carousel'inden manuel seçim) ve bu etkinlik
+ * gerçekten bu tenant'a aitse, varsayılan "en yakın tarihli yayındaki" etkinlik
+ * yerine o gösterilir — taslak etkinlikler de dahil. Başka bir tenant'a ait id
+ * verilirse sessizce varsayılana düşülür (tenant izolasyonu bozulmaz).
  */
 export async function getPublicEventContext(
   slug: string,
+  eventId?: string,
 ): Promise<{ tenant: Tenant; event: Event | null } | null> {
   const tenant = await getTenantBySlug(slug);
   if (!tenant) return null;
 
-  const event = await getPublishedEvent(tenant.id);
+  let event: Event | null = null;
+  if (eventId) {
+    const requested = await getEventById(eventId);
+    if (requested && requested.tenantId === tenant.id) {
+      event = requested;
+    }
+  }
+  if (!event) {
+    event = await getPublishedEvent(tenant.id);
+  }
   return { tenant, event };
 }

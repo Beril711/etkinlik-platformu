@@ -2,34 +2,31 @@ import { notFound } from 'next/navigation';
 import { getPublicEventContext, getEventSponsors } from '@/lib/api/public';
 import type { Sponsor } from '@/lib/types/public';
 
-function LogoGrid({ items, cols }: { items: Sponsor[]; cols: number }) {
+function LogoGrid({ items, size }: { items: Sponsor[]; size: 'lg' | 'md' }) {
+  const dims = size === 'lg'
+    ? { width: 300, height: 160, fontSize: '1.4rem' }
+    : { width: 220, height: 120, fontSize: '1.15rem' };
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(cols, items.length)}, 1fr)`, border: '1px solid var(--stone-soft)' }}>
-      {items.map(s => (
-        <a
-          key={s.id}
-          href={(s as any).website || '#'}
-          target="_blank"
-          rel="noreferrer"
-          style={{
-            aspectRatio: '16/7',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRight: '1px solid var(--stone-soft)',
-            borderBottom: '1px solid var(--stone-soft)',
-            fontFamily: "'Cormorant Garamond', serif",
-            fontSize: '1.25rem',
-            color: 'var(--graphite)',
-            letterSpacing: '.04em',
-            background: 'var(--paper)',
-            transition: '.25s',
-            textDecoration: 'none',
-          }}
-        >
-          {s.name}
-        </a>
-      ))}
+    <div className="sponsor-grid">
+      {items.map(s => {
+        const Tag = s.website ? 'a' : 'div';
+        return (
+          <Tag
+            key={s.id}
+            {...(s.website ? { href: s.website, target: '_blank', rel: 'noreferrer' } : {})}
+            className="sponsor-tile"
+            style={{ width: dims.width, height: dims.height }}
+          >
+            {s.logo ? (
+              <img src={`http://localhost:3001${s.logo}`} alt={s.name} />
+            ) : (
+              <span style={{ fontSize: dims.fontSize, fontWeight: 500, color: 'var(--graphite)', letterSpacing: '.03em', textAlign: 'center' }}>
+                {s.name}
+              </span>
+            )}
+          </Tag>
+        );
+      })}
     </div>
   );
 }
@@ -60,30 +57,22 @@ export default async function SponsorlarPage({ params }: { params: Promise<{ slu
           </div>
         ) : (
           <>
-            {main.length > 0 && (
-              <div style={{ marginBottom: '52px' }}>
+            {([
+              { label: 'Ana Sponsor', items: main, size: 'lg' as const },
+              { label: 'Destekçi Sponsorlar', items: support, size: 'md' as const },
+              { label: 'Medya Sponsorları', items: media, size: 'md' as const },
+            ].filter(g => g.items.length > 0)).map((g, i) => (
+              <div key={g.label}
+                style={{
+                  padding: i === 0 ? '0 0 48px' : '48px 0',
+                  borderTop: i === 0 ? 'none' : '1px solid var(--stone-soft)',
+                }}>
                 <div style={{ textAlign: 'center', marginBottom: '26px' }}>
-                  <div style={{ fontSize: '.72rem', letterSpacing: '.3em', textTransform: 'uppercase', color: 'var(--graphite)' }}>Ana Sponsor</div>
+                  <div style={{ fontSize: '.72rem', letterSpacing: '.3em', textTransform: 'uppercase', color: 'var(--graphite)' }}>{g.label}</div>
                 </div>
-                <LogoGrid items={main} cols={2} />
+                <LogoGrid items={g.items} size={g.size} />
               </div>
-            )}
-            {support.length > 0 && (
-              <div style={{ marginBottom: '52px' }}>
-                <div style={{ textAlign: 'center', marginBottom: '26px' }}>
-                  <div style={{ fontSize: '.72rem', letterSpacing: '.3em', textTransform: 'uppercase', color: 'var(--graphite)' }}>Destekçi Sponsorlar</div>
-                </div>
-                <LogoGrid items={support} cols={3} />
-              </div>
-            )}
-            {media.length > 0 && (
-              <div style={{ marginBottom: '52px' }}>
-                <div style={{ textAlign: 'center', marginBottom: '26px' }}>
-                  <div style={{ fontSize: '.72rem', letterSpacing: '.3em', textTransform: 'uppercase', color: 'var(--graphite)' }}>Medya Sponsorları</div>
-                </div>
-                <LogoGrid items={media} cols={4} />
-              </div>
-            )}
+            ))}
           </>
         )}
       </div>

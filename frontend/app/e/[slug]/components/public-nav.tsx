@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Tenant } from '@/lib/types/public';
+import { EventsCarouselModal } from './events-carousel-modal';
 
 interface PublicNavProps {
   tenant: Tenant;
@@ -21,14 +22,38 @@ const NAV_ITEMS = [
   { href: '/iletisim', label: 'İletişim' },
 ];
 
+const HINT_STORAGE_KEY = 'etkinlikler-ipucu-gorundu';
+
 export function PublicNav({ tenant, slug, registrationUrl }: PublicNavProps) {
   const pathname = usePathname();
   const base = `/e/${slug}`;
   const [open, setOpen] = useState(false);
+  const [carouselOpen, setCarouselOpen] = useState(false);
+  const [showHint, setShowHint] = useState(false);
 
   // registrationUrl varsa harici linke, yoksa kendi kayıt formuna
   const regHref = registrationUrl || `${base}/kayit`;
   const isExternal = !!registrationUrl;
+
+  // İlk ziyarette, kurum adının altında "diğer etkinlikler" ipucunu bir kez göster
+  useEffect(() => {
+    const seen = localStorage.getItem(HINT_STORAGE_KEY);
+    if (!seen) {
+      setShowHint(true);
+      const timeout = setTimeout(dismissHint, 6000);
+      return () => clearTimeout(timeout);
+    }
+  }, []);
+
+  function dismissHint() {
+    setShowHint(false);
+    localStorage.setItem(HINT_STORAGE_KEY, '1');
+  }
+
+  function handleTenantNameClick() {
+    dismissHint();
+    setCarouselOpen(true);
+  }
 
   return (
     <header
@@ -36,9 +61,28 @@ export function PublicNav({ tenant, slug, registrationUrl }: PublicNavProps) {
       style={{ background: 'rgba(243,240,232,0.92)', borderBottom: '1px solid var(--stone-soft)' }}
     >
       <div className="mx-auto flex max-w-[1120px] items-center justify-between px-8 py-3">
-        <Link href={base} className="shrink-0 text-xl font-semibold leading-tight" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-          {tenant.name}
-        </Link>
+        <div style={{ position: 'relative' }}>
+          <button
+            onClick={handleTenantNameClick}
+            className="shrink-0 text-xl font-semibold leading-tight"
+            style={{ fontFamily: "'Cormorant Garamond', serif", background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--ink)' }}
+          >
+            {tenant.name}
+          </button>
+
+          {showHint && (
+            <div
+              style={{
+                position: 'absolute', top: '100%', left: 0, marginTop: '8px',
+                whiteSpace: 'nowrap', background: 'var(--wine)', color: 'var(--ivory)',
+                fontSize: '0.68rem', letterSpacing: '0.04em', padding: '7px 12px',
+                borderRadius: '3px', boxShadow: '0 8px 20px rgba(27,25,22,0.25)', zIndex: 10,
+              }}
+            >
+              ↑ Tüm etkinlikleri görmek için tıklayın
+            </div>
+          )}
+        </div>
 
         <nav className="pub-nav-links ml-8 items-center gap-5">
           {NAV_ITEMS.map((item) => {
@@ -87,6 +131,13 @@ export function PublicNav({ tenant, slug, registrationUrl }: PublicNavProps) {
           )}
         </nav>
       )}
+
+      <EventsCarouselModal
+        tenantId={tenant.id}
+        tenantName={tenant.name}
+        isOpen={carouselOpen}
+        onClose={() => setCarouselOpen(false)}
+      />
     </header>
   );
 }

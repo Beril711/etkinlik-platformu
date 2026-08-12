@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '../users/user.entity';
+import { CreateEventDto, UpdateEventDto } from './dto';
 
 @Controller('events')
 export class EventsController {
@@ -22,15 +23,26 @@ export class EventsController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPERUSER, UserRole.ADMIN)
-  create(@Body() body: any, @Request() req) {
-    return this.eventsService.create({ ...body, tenantId: body.tenantId || req.user.tenantId });
+  create(@Body() dto: CreateEventDto, @Request() req) {
+    return this.eventsService.create({ ...dto, tenantId: dto.tenantId || req.user.tenantId } as any);
+  }
+
+  /**
+   * Bir etkinliği yayına alıp aynı tenant'taki diğerlerini otomatik yayından
+   * kaldırır. Admin girişi zorunlu — public sitede kullanılmıyor.
+   */
+  @Patch(':id/publish')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN)
+  publishExclusive(@Param('id') id: string) {
+    return this.eventsService.publishExclusive(id);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPERUSER, UserRole.ADMIN)
-  update(@Param('id') id: string, @Body() body: any) {
-    return this.eventsService.update(id, body);
+  update(@Param('id') id: string, @Body() dto: UpdateEventDto) {
+    return this.eventsService.update(id, dto as any);
   }
 
   @Delete(':id')

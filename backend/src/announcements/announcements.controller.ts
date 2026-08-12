@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '../users/user.entity';
+import { CreateAnnouncementDto, UpdateAnnouncementDto } from './dto';
 
 @Controller('announcements')
 export class AnnouncementsController {
@@ -22,15 +23,15 @@ export class AnnouncementsController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.EDITOR)
-  create(@Body() body: any) {
-    return this.announcementsService.create(body);
+  create(@Body() dto: CreateAnnouncementDto) {
+    return this.announcementsService.create(dto as any);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.EDITOR)
-  update(@Param('id') id: string, @Body() body: any) {
-    return this.announcementsService.update(id, body);
+  update(@Param('id') id: string, @Body() dto: UpdateAnnouncementDto) {
+    return this.announcementsService.update(id, dto as any);
   }
 
   @Delete(':id')

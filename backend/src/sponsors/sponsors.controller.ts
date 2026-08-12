@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '../users/user.entity';
+import { CreateSponsorDto, UpdateSponsorDto } from './dto';
 
 @Controller('sponsors')
 export class SponsorsController {
@@ -22,15 +23,15 @@ export class SponsorsController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.EDITOR)
-  create(@Body() body: any) {
-    return this.sponsorsService.create(body);
+  create(@Body() dto: CreateSponsorDto) {
+    return this.sponsorsService.create(dto as any);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.EDITOR)
-  update(@Param('id') id: string, @Body() body: any) {
-    return this.sponsorsService.update(id, body);
+  update(@Param('id') id: string, @Body() dto: UpdateSponsorDto) {
+    return this.sponsorsService.update(id, dto as any);
   }
 
   @Delete(':id')

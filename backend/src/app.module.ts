@@ -19,6 +19,8 @@ import { AnnouncementsModule } from './announcements/announcements.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { RegistrationsModule } from './registrations/registrations.module';
 import { Registration } from './registrations/registration.entity';
+import { ContactMessagesModule } from './contact-messages/contact-messages.module';
+import { ContactMessage } from './contact-messages/contact-message.entity';
 
 @Module({
   imports: [
@@ -33,7 +35,7 @@ import { Registration } from './registrations/registration.entity';
         username: config.get('DB_USER', 'etkinlik_user'),
         password: config.get('DB_PASS', 'etkinlik_pass'),
         database: config.get('DB_NAME', 'etkinlik_db'),
-        entities: [Tenant, Event, User, Session, Speaker, Sponsor, Announcement, Registration],
+        entities: [Tenant, Event, User, Session, Speaker, Sponsor, Announcement, Registration, ContactMessage],
         synchronize: true, // sadece development'ta, prod'da migration kullanacağız
         logging: false,
       }),
@@ -47,7 +49,8 @@ import { Registration } from './registrations/registration.entity';
     SponsorsModule,
     AnnouncementsModule,
     UploadsModule,
-    RegistrationsModule
+    RegistrationsModule,
+    ContactMessagesModule
   ],
 })
 export class AppModule {}

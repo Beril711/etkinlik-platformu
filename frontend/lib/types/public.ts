@@ -6,6 +6,22 @@ export interface Tenant {
   primaryColor: string | null;
   contactEmail: string | null;
   website: string | null;
+  instagram: string | null;
+  twitter: string | null;
+  facebook: string | null;
+  linkedin: string | null;
+  youtube: string | null;
+}
+
+export type CustomFieldType = 'text' | 'textarea' | 'number' | 'email' | 'phone' | 'select' | 'checkbox';
+
+export interface CustomFieldDef {
+  id: string;
+  label: string;
+  type: CustomFieldType;
+  required: boolean;
+  options?: string[];
+  placeholder?: string;
 }
 
 export interface Event {
@@ -20,6 +36,7 @@ export interface Event {
   isPublished: boolean;
   isActive: boolean;
   tenantId: string;
+  customFields: CustomFieldDef[] | null;
 }
 
 export interface Speaker {
@@ -44,6 +61,7 @@ export interface Session {
   orderIndex: number;
   eventId: string;
   speakerId: string | null;
+  speakerIds: string[] | null;
   speaker?: Speaker | null;
 }
 

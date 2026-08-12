@@ -61,26 +61,35 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
                   <h3 style={{ fontSize: '1.4rem', color: 'var(--wine)', marginBottom: '24px', paddingBottom: '12px', borderBottom: '1px solid var(--stone-soft)' }}>{day}</h3>
                   {byDay[day]
                     .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
-                    .map(session => {
-                      const speaker = getSpeaker(session.speakerId);
+                    .map((session) => {
+                      // Çoklu konuşmacı: speakerIds öncelikli, yoksa eski tekli speakerId.
+                      const ids = (Array.isArray(session.speakerIds) && session.speakerIds.length)
+                        ? session.speakerIds
+                        : (session.speakerId ? [session.speakerId] : []);
+                      const sessionSpeakers = ids.map(getSpeaker).filter(Boolean) as Speaker[];
                       return (
-                        <div key={session.id}
-                          style={{ display: 'grid', gridTemplateColumns: '130px 1fr 200px', gap: '28px', padding: '24px 0', borderBottom: '1px solid var(--stone-soft)', alignItems: 'baseline' }}>
-                          <div>
-                            <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.35rem', fontWeight: 600, color: 'var(--wine)' }}>{fmtTime(session.startTime)}</div>
-                            <div style={{ fontFamily: 'Jost', fontSize: '.64rem', letterSpacing: '.14em', color: 'var(--stone)', textTransform: 'uppercase', marginTop: '2px' }}>{session.hall || ''}</div>
+                        <div key={session.id} className="prog-card">
+                          {/* Saat / salon — her kartta bordo */}
+                          <div className="prog-cell" style={{ background: 'var(--wine)' }}>
+                            <div style={{ fontSize: '1.4rem', fontWeight: 600, color: 'var(--ivory)' }}>{fmtTime(session.startTime)}</div>
+                            <div style={{ fontSize: '.64rem', letterSpacing: '.14em', textTransform: 'uppercase', marginTop: '4px', color: 'rgba(243,240,232,.7)' }}>{session.hall || ''}</div>
                           </div>
-                          <div>
-                            <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.5rem', fontWeight: 600 }}>{session.title}</div>
+                          {/* Başlık / açıklama */}
+                          <div className="prog-cell" style={{ background: 'var(--paper)' }}>
+                            <div style={{ fontSize: '1.5rem', fontWeight: 600 }}>{session.title}</div>
                             {session.description && <div style={{ color: 'var(--graphite)', fontSize: '.92rem', marginTop: '4px' }}>{session.description}</div>}
                           </div>
-                          <div style={{ textAlign: 'right' }}>
-                            {speaker && (
-                              <>
-                                <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.15rem', fontWeight: 600 }}>{speaker.fullName}</div>
-                                <div style={{ fontSize: '.86rem', color: 'var(--graphite)' }}>{speaker.title || ''}</div>
-                              </>
-                            )}
+                          {/* Konuşmacı */}
+                          <div className="prog-cell prog-cell-speaker" style={{ background: 'var(--ivory)', textAlign: 'left', alignItems: 'flex-start' }}>
+                            {sessionSpeakers.map((sp, i) => (
+                              <div key={sp.id} style={{ marginTop: i ? '12px' : 0, display: 'flex', gap: '8px' }}>
+                                <span style={{ color: 'var(--wine)', fontSize: '1.15rem', lineHeight: 1.2 }}>•</span>
+                                <div>
+                                  <div style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--ink)' }}>{sp.fullName}</div>
+                                  <div style={{ fontSize: '.86rem', color: 'var(--graphite)' }}>{sp.title || ''}</div>
+                                </div>
+                              </div>
+                            ))}
                           </div>
                         </div>
                       );

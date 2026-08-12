@@ -11,7 +11,7 @@ export default function EventsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [editItem, setEditItem] = useState<any>(null);
-  const [form, setForm] = useState({ title: '', description: '', venue: '', venueAddress: '', startDate: '', endDate: '', isPublished: false });
+  const [form, setForm] = useState<any>({ title: '', description: '', venue: '', venueAddress: '', startDate: '', endDate: '', isPublished: false, customFields: [] });
 
   useEffect(() => {
     const t = localStorage.getItem('token') || '';
@@ -30,8 +30,22 @@ export default function EventsPage() {
     } finally { setLoading(false); }
   };
 
-  const openAdd = () => { setEditItem(null); setForm({ title: '', description: '', venue: '', venueAddress: '', startDate: '', endDate: '', isPublished: false }); setError(''); setShow(true); };
-  const openEdit = (item: any) => { setEditItem(item); setForm({ title: item.title || '', description: item.description || '', venue: item.venue || '', venueAddress: item.venueAddress || '', startDate: item.startDate ? item.startDate.slice(0, 16) : '', endDate: item.endDate ? item.endDate.slice(0, 16) : '', isPublished: item.isPublished || false }); setError(''); setShow(true); };
+  const openAdd = () => { setEditItem(null); setForm({ title: '', description: '', venue: '', venueAddress: '', startDate: '', endDate: '', isPublished: false, customFields: [] }); setError(''); setShow(true); };
+  const openEdit = (item: any) => { setEditItem(item); setForm({ title: item.title || '', description: item.description || '', venue: item.venue || '', venueAddress: item.venueAddress || '', startDate: item.startDate ? item.startDate.slice(0, 16) : '', endDate: item.endDate ? item.endDate.slice(0, 16) : '', isPublished: item.isPublished || false, customFields: Array.isArray(item.customFields) ? item.customFields : [] }); setError(''); setShow(true); };
+
+  // --- Kayıt formu alan yönetimi ---
+  const FIELD_TYPES: { value: string; label: string }[] = [
+    { value: 'text', label: 'Kısa metin' },
+    { value: 'textarea', label: 'Uzun metin' },
+    { value: 'number', label: 'Sayı' },
+    { value: 'email', label: 'E-posta' },
+    { value: 'phone', label: 'Telefon' },
+    { value: 'select', label: 'Açılır liste' },
+    { value: 'checkbox', label: 'Onay kutusu' },
+  ];
+  const addField = () => setForm((f: any) => ({ ...f, customFields: [...(f.customFields || []), { id: `f_${Date.now()}`, label: '', type: 'text', required: false, options: [] }] }));
+  const updateField = (id: string, patch: any) => setForm((f: any) => ({ ...f, customFields: (f.customFields || []).map((c: any) => c.id === id ? { ...c, ...patch } : c) }));
+  const removeField = (id: string) => setForm((f: any) => ({ ...f, customFields: (f.customFields || []).filter((c: any) => c.id !== id) }));
 
   const handleSave = async () => {
     if (!form.title) { setError('Etkinlik adı zorunludur'); return; }
@@ -42,7 +56,9 @@ export default function EventsPage() {
     setSaving(true); setError('');
     try {
       const url = editItem ? `http://localhost:3001/api/events/${editItem.id}` : 'http://localhost:3001/api/events';
-      const res = await fetch(url, { method: editItem ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ ...form, tenantId: u.tenantId }) });
+      // Boş etiketli alanları at; select alanlarında seçenek yoksa boş dizi bırak.
+      const cleanFields = (form.customFields || []).filter((c: any) => c.label && c.label.trim());
+      const res = await fetch(url, { method: editItem ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ ...form, customFields: cleanFields, tenantId: u.tenantId }) });
       if (!res.ok) { const err = await res.json(); setError(err.message || 'Hata oluştu'); return; }
       setShow(false); loadEvents(t, u.tenantId);
     } finally { setSaving(false); }
@@ -129,6 +145,52 @@ export default function EventsPage() {
                 <input type="checkbox" checked={form.isPublished} onChange={e => setForm({ ...form, isPublished: e.target.checked })} />
                 Yayınla (herkese açık)
               </label>
+
+              {/* Kayıt formu — esnek alanlar */}
+              <div style={{ borderTop: '1px solid var(--stone-soft)', paddingTop: '18px', marginTop: '4px' }}>
+                <div style={{ ...labelStyle, color: 'var(--graphite)' }}>Kayıt Formu — Ek Alanlar</div>
+                <p style={{ fontSize: '.78rem', color: 'var(--stone)', margin: '4px 0 14px' }}>
+                  Ad Soyad, e-posta, telefon, kurum ve katılımcı tipi her formda vardır. Buraya eklediğiniz alanlar kayıt sayfasında ekstra sorulur.
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {(form.customFields || []).map((fld: any) => (
+                    <div key={fld.id} style={{ border: '1px solid var(--stone-soft)', background: 'var(--ivory)', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                        <input
+                          value={fld.label}
+                          onChange={e => updateField(fld.id, { label: e.target.value })}
+                          placeholder="Soru / alan adı (ör. T.C. Kimlik No)"
+                          style={{ ...inputStyle, flex: 1 }}
+                        />
+                        <select value={fld.type} onChange={e => updateField(fld.id, { type: e.target.value })} style={{ ...inputStyle, width: '140px' }}>
+                          {FIELD_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                        </select>
+                        <button type="button" onClick={() => removeField(fld.id)} title="Alanı sil"
+                          style={{ background: 'none', border: '1px solid var(--stone-soft)', color: 'var(--wine)', cursor: 'pointer', padding: '9px 12px', fontSize: '.85rem' }}>
+                          Sil
+                        </button>
+                      </div>
+                      {fld.type === 'select' && (
+                        <input
+                          value={(fld.options || []).join(', ')}
+                          onChange={e => updateField(fld.id, { options: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean) })}
+                          placeholder="Seçenekler — virgülle ayırın (ör. Evet, Hayır, Belki)"
+                          style={inputStyle}
+                        />
+                      )}
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '.8rem', color: 'var(--graphite)', cursor: 'pointer' }}>
+                        <input type="checkbox" checked={!!fld.required} onChange={e => updateField(fld.id, { required: e.target.checked })} />
+                        Zorunlu alan
+                      </label>
+                    </div>
+                  ))}
+                </div>
+
+                <button type="button" onClick={addField} className="btn btn-ghost" style={{ marginTop: '12px', padding: '9px 18px', fontSize: '.7rem' }}>
+                  + Alan Ekle
+                </button>
+              </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', padding: '20px 28px', borderTop: '1px solid var(--stone-soft)' }}>
               <button onClick={() => setShow(false)} className="btn btn-ghost" style={{ padding: '10px 20px' }}>İptal</button>

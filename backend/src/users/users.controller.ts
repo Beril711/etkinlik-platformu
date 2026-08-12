@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from './user.entity';
+import { CreateUserDto, UpdateUserDto } from './dto';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -18,14 +19,14 @@ export class UsersController {
 
   @Post()
   @Roles(UserRole.SUPERUSER)
-  create(@Body() body: { fullName: string; email: string; password: string; role: UserRole; tenantId: string }) {
-    return this.usersService.create(body);
+  create(@Body() dto: CreateUserDto) {
+    return this.usersService.create(dto);
   }
 
   @Patch(':id')
   @Roles(UserRole.SUPERUSER)
-  update(@Param('id') id: string, @Body() body: any) {
-    return this.usersService.update(id, body);
+  update(@Param('id') id: string, @Body() dto: UpdateUserDto) {
+    return this.usersService.update(id, dto);
   }
 
   @Delete(':id')

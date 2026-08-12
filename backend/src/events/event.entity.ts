@@ -6,6 +6,16 @@ import { Speaker } from '../speakers/speaker.entity';
 import { Sponsor } from '../sponsors/sponsor.entity';
 import { Announcement } from '../announcements/announcement.entity';
 
+/** Kayıt formunda etkinlik sahibinin tanımladığı ek/esnek alan. */
+export interface CustomFieldDef {
+  id: string;
+  label: string;
+  type: 'text' | 'textarea' | 'number' | 'email' | 'phone' | 'select' | 'checkbox';
+  required: boolean;
+  options?: string[]; // yalnızca type === 'select'
+  placeholder?: string;
+}
+
 @Entity('events')
 export class Event extends BaseEntity {
   @Column()
@@ -40,6 +50,10 @@ export class Event extends BaseEntity {
 
   @Column({ nullable: true })
   registrationUrl: string;
+
+  /** Kayıt formuna eklenen esnek alanlar (etkinlik sahibi tanımlar). */
+  @Column({ type: 'jsonb', nullable: true })
+  customFields: CustomFieldDef[];
 
   @ManyToOne(() => Tenant, (tenant) => tenant.events, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'tenantId' })

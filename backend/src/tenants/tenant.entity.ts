@@ -23,6 +23,21 @@ export class Tenant extends BaseEntity {
   @Column({ nullable: true })
   contactEmail: string;
 
+  @Column({ nullable: true })
+  instagram: string;
+
+  @Column({ nullable: true })
+  twitter: string;
+
+  @Column({ nullable: true })
+  facebook: string;
+
+  @Column({ nullable: true })
+  linkedin: string;
+
+  @Column({ nullable: true })
+  youtube: string;
+
   @Column({ default: true })
   isActive: boolean;
 

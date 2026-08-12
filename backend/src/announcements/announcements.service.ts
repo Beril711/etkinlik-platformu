@@ -1,22 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { Announcement } from './announcement.entity';
 import { BaseService } from '../base/base.service';
+import { AnnouncementsRepository } from './announcements.repository';
 
 @Injectable()
 export class AnnouncementsService extends BaseService<Announcement> {
-  constructor(
-    @InjectRepository(Announcement)
-    private announcementRepo: Repository<Announcement>,
-  ) {
-    super(announcementRepo);
+  constructor(private readonly announcementsRepository: AnnouncementsRepository) {
+    super(announcementsRepository);
   }
 
   findByEvent(eventId: string): Promise<Announcement[]> {
-    return this.announcementRepo.find({
-      where: { eventId, isPublished: true },
-      order: { createdAt: 'DESC' },
-    });
+    return this.announcementsRepository.findByEvent(eventId);
   }
 }

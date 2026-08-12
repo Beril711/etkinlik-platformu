@@ -1,23 +1,26 @@
-import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Event } from './event.entity';
 import { BaseService } from '../base/base.service';
+import { EventsRepository } from './events.repository';
 
 @Injectable()
 export class EventsService extends BaseService<Event> {
-  constructor(
-    @InjectRepository(Event)
-    private eventRepo: Repository<Event>,
-  ) {
-    super(eventRepo);
+  constructor(private readonly eventsRepository: EventsRepository) {
+    super(eventsRepository);
   }
 
   findByTenant(tenantId: string): Promise<Event[]> {
-    return this.eventRepo.find({ where: { tenantId }, order: { startDate: 'DESC' } });
+    return this.eventsRepository.findByTenant(tenantId);
   }
 
   findPublished(tenantId: string): Promise<Event[]> {
-    return this.eventRepo.find({ where: { tenantId, isPublished: true }, order: { startDate: 'DESC' } });
+    return this.eventsRepository.findPublished(tenantId);
+  }
+
+  async publishExclusive(id: string): Promise<Event> {
+    const event = await this.findOne(id);
+    const updated = await this.eventsRepository.publishExclusive(id, event.tenantId);
+    if (!updated) throw new NotFoundException(`Kayıt bulunamadı: ${id}`);
+    return updated;
   }
 }

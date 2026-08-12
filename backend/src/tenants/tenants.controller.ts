@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '../users/user.entity';
+import { CreateTenantDto, UpdateTenantDto } from './dto';
 
 @Controller('tenants')
 export class TenantsController {
@@ -27,15 +28,15 @@ export class TenantsController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPERUSER)
-  create(@Body() body: Partial<any>) {
-    return this.tenantsService.create(body);
+  create(@Body() dto: CreateTenantDto) {
+    return this.tenantsService.create(dto);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPERUSER)
-  update(@Param('id') id: string, @Body() body: Partial<any>) {
-    return this.tenantsService.update(id, body);
+  update(@Param('id') id: string, @Body() dto: UpdateTenantDto) {
+    return this.tenantsService.update(id, dto);
   }
 
   @Delete(':id')

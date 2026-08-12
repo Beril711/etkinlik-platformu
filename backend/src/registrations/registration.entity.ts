@@ -29,6 +29,10 @@ export class Registration extends BaseEntity {
   })
   participantType: ParticipantType;
 
+  /** Etkinliğe özel esnek alanların cevapları: { fieldId: değer }. */
+  @Column({ type: 'jsonb', nullable: true })
+  customData: Record<string, any>;
+
   @ManyToOne(() => Event, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'eventId' })
   event: Event;

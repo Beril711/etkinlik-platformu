@@ -12,6 +12,11 @@ export default function SettingsPage() {
     contactEmail: '',
     website: '',
     primaryColor: '',
+    instagram: '',
+    twitter: '',
+    facebook: '',
+    linkedin: '',
+    youtube: '',
   });
 
   useEffect(() => {
@@ -28,6 +33,11 @@ export default function SettingsPage() {
           contactEmail: data.contactEmail || '',
           website: data.website || '',
           primaryColor: data.primaryColor || '',
+          instagram: data.instagram || '',
+          twitter: data.twitter || '',
+          facebook: data.facebook || '',
+          linkedin: data.linkedin || '',
+          youtube: data.youtube || '',
         });
       });
   }, []);
@@ -79,7 +89,7 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div style={{ maxWidth: '560px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ maxWidth: '960px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {error && (
           <div style={{ background: 'var(--wine-tint)', borderLeft: '3px solid var(--wine)', padding: '10px 16px', fontSize: '.85rem', color: 'var(--wine-deep)' }}>
             {error}
@@ -91,6 +101,8 @@ export default function SettingsPage() {
           </div>
         )}
 
+        {/* Üst alanlar — dar sütunda alt alta */}
+        <div style={{ maxWidth: '560px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <div>
           <label style={labelStyle}>Kurum / Etkinlik Adı</label>
           <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} style={inputStyle} />
@@ -113,6 +125,38 @@ export default function SettingsPage() {
             {form.primaryColor && (
               <div style={{ width: '40px', height: '40px', background: form.primaryColor, border: '1px solid var(--stone-soft)', flexShrink: 0 }} />
             )}
+          </div>
+        </div>
+        </div>
+        {/* /Üst alanlar */}
+
+        {/* Sosyal Medya — tam genişlik, otomatik sütunlar */}
+        <div style={{ paddingTop: '4px', marginTop: '4px', borderTop: '1px solid var(--stone-soft)' }}>
+          <div style={{ ...labelStyle, color: 'var(--graphite)', marginTop: '20px', marginBottom: '4px' }}>Sosyal Medya</div>
+          <p style={{ fontSize: '.78rem', color: 'var(--stone)', marginBottom: '18px' }}>
+            Girilen hesaplar sitenizin alt bilgisinde (footer) ikon olarak gösterilir. Tam URL girin.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+            <div>
+              <label style={labelStyle}>Instagram</label>
+              <input value={form.instagram} onChange={e => setForm({ ...form, instagram: e.target.value })} style={inputStyle} placeholder="https://instagram.com/kurum" />
+            </div>
+            <div>
+              <label style={labelStyle}>X (Twitter)</label>
+              <input value={form.twitter} onChange={e => setForm({ ...form, twitter: e.target.value })} style={inputStyle} placeholder="https://x.com/kurum" />
+            </div>
+            <div>
+              <label style={labelStyle}>Facebook</label>
+              <input value={form.facebook} onChange={e => setForm({ ...form, facebook: e.target.value })} style={inputStyle} placeholder="https://facebook.com/kurum" />
+            </div>
+            <div>
+              <label style={labelStyle}>LinkedIn</label>
+              <input value={form.linkedin} onChange={e => setForm({ ...form, linkedin: e.target.value })} style={inputStyle} placeholder="https://linkedin.com/company/kurum" />
+            </div>
+            <div>
+              <label style={labelStyle}>YouTube</label>
+              <input value={form.youtube} onChange={e => setForm({ ...form, youtube: e.target.value })} style={inputStyle} placeholder="https://youtube.com/@kurum" />
+            </div>
           </div>
         </div>
 

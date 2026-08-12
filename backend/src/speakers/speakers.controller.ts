@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '../users/user.entity';
+import { CreateSpeakerDto, UpdateSpeakerDto } from './dto';
 
 @Controller('speakers')
 export class SpeakersController {
@@ -22,15 +23,15 @@ export class SpeakersController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.EDITOR)
-  create(@Body() body: any) {
-    return this.speakersService.create(body);
+  create(@Body() dto: CreateSpeakerDto) {
+    return this.speakersService.create(dto as any);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.EDITOR)
-  update(@Param('id') id: string, @Body() body: any) {
-    return this.speakersService.update(id, body);
+  update(@Param('id') id: string, @Body() dto: UpdateSpeakerDto) {
+    return this.speakersService.update(id, dto as any);
   }
 
   @Delete(':id')

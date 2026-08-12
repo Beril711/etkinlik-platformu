@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '../users/user.entity';
+import { CreateRegistrationDto, SendCertificateDto } from './dto';
 
 @Controller('registrations')
 export class RegistrationsController {
@@ -13,16 +14,17 @@ export class RegistrationsController {
   /** Public — herkes kayıt olabilir */
   @Post()
   @HttpCode(201)
-  create(@Body() body: {
-    fullName: string;
-    email: string;
-    phone?: string;
-    organization?: string;
-    participantType?: ParticipantType;
-    eventId: string;
-    eventTitle?: string;
-  }) {
-    return this.service.create(body);
+  create(@Body() dto: CreateRegistrationDto) {
+    return this.service.create(dto);
+  }
+
+  /** Admin — kenar panelden isim/mail/etkinlik girip manuel belge gönderme */
+  @Post('send-certificate')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.SUPERUSER, UserRole.ADMIN, UserRole.EDITOR)
+  sendCertificate(@Body() dto: SendCertificateDto) {
+    return this.service.sendManualCertificate(dto);
   }
 
   /** Admin — etkinliğe ait kayıtları listele, opsiyonel filtre */

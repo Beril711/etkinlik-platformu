@@ -1,4 +1,4 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Jost:wght@300;400;500;600&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap');
 
 @tailwind utilities;
 
@@ -29,7 +29,7 @@ body {
 }
 
 h1, h2, h3, h4 {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Jost', sans-serif;
   font-weight: 600;
   line-height: 1.08;
   letter-spacing: .005em;
@@ -38,6 +38,11 @@ h1, h2, h3, h4 {
 a { color: inherit; text-decoration: none; }
 img { max-width: 100%; display: block; }
 ::selection { background: var(--wine); color: var(--ivory); }
+
+/* ========== TEK FONT (Jost) — site geneli ========== */
+/* Hem yönetim paneli hem public site tek tırnaksız fonta sabitlenir.
+   !important gerekli çünkü serif fontlar inline style ile geliyor. */
+body, body * { font-family: 'Jost', sans-serif !important; }
 
 /* ========== SHARED COMPONENTS ========== */
 
@@ -57,6 +62,75 @@ img { max-width: 100%; display: block; }
 .btn-primary:hover { background: var(--wine-deep); border-color: var(--wine-deep); }
 .btn-ghost { background: transparent; color: var(--ink); border-color: var(--stone); }
 .btn-ghost:hover { border-color: var(--ink); }
+
+/* ========== PUBLIC SITE — SPONSOR KARTLARI ========== */
+
+.sponsor-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+}
+.sponsor-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 28px;
+  border: 1px solid var(--stone-soft);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 12px 32px -26px rgba(27, 25, 22, .4);
+  transition: transform .2s, border-color .2s, box-shadow .2s;
+  text-decoration: none;
+}
+.sponsor-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--wine);
+  box-shadow: 0 18px 40px -24px rgba(27, 25, 22, .5);
+}
+.sponsor-tile img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* ========== PUBLIC SITE — PROGRAM KARTLARI ========== */
+
+.prog-card {
+  display: grid;
+  grid-template-columns: 170px 1fr 230px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--stone-soft);
+  box-shadow: 0 14px 36px -26px rgba(27, 25, 22, .45);
+  margin-bottom: 16px;
+}
+.prog-cell {
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .prog-card { grid-template-columns: 1fr; }
+  .prog-cell-speaker { text-align: left !important; align-items: flex-start; }
+}
+
+/* ========== PUBLIC SITE — FOOTER SOSYAL İKONLAR ========== */
+
+.foot-social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(239, 235, 226, 0.7);
+  transition: background .2s, color .2s, border-color .2s;
+}
+.foot-social:hover {
+  background: var(--ivory);
+  color: var(--ink);
+  border-color: var(--ivory);
+}
 
 /* ========== PUBLIC SITE — NAV ========== */
 
@@ -133,4 +207,26 @@ img { max-width: 100%; display: block; }
   .pub-grid-about { grid-template-columns: 1fr 1fr; gap: 4rem; }
   .pub-grid-footer { grid-template-columns: 2fr 1fr 1fr; }
   .pub-grid-2col { grid-template-columns: 1fr 1fr; gap: 3.5rem; }
+}
+/* Etkinlik carousel kartı — küçük ekranlarda bordo katman üstte, tam genişlikte
+   normal bir blok olarak dursun; kavisli üst-binme davranışı devre dışı kalsın. */
+@media (max-width: 640px) {
+  .carousel-card-panels {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: auto !important;
+  }
+  .carousel-card-overlay {
+    position: static !important;
+    order: -1;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+  .carousel-card-base {
+    padding: 24px !important;
+    min-height: auto !important;
+  }
 }

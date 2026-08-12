@@ -4,10 +4,12 @@ import { useRouter, usePathname } from 'next/navigation';
 
 const navItems = [
   { label: 'Etkinlikler', href: '/dashboard/events' },
+  { label: 'Kayıtlar', href: '/dashboard/registrations' },
   { label: 'Program', href: '/dashboard/sessions' },
   { label: 'Konuşmacılar', href: '/dashboard/speakers' },
   { label: 'Sponsorlar', href: '/dashboard/sponsors' },
   { label: 'Duyurular', href: '/dashboard/announcements' },
+  { label: 'Şikayetler', href: '/dashboard/complaints' },
   { label: 'Kullanıcılar', href: '/dashboard/users' },
   { label: 'Site Ayarları', href: '/dashboard/settings' },
 ];
@@ -26,7 +28,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (pathname === '/dashboard') return <>{children}</>;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--ivory)', display: 'grid', gridTemplateColumns: '220px 1fr', gridTemplateRows: 'auto 1fr' }}>
+    <div className="dash" style={{ minHeight: '100vh', background: 'var(--ivory)', display: 'grid', gridTemplateColumns: '220px 1fr', gridTemplateRows: 'auto 1fr' }}>
       {/* Sidebar */}
       <aside style={{ background: 'var(--ink)', gridRow: '1 / 3', borderRight: '1px solid rgba(255,255,255,.08)' }}>
         <div style={{ padding: '24px', borderBottom: '1px solid rgba(255,255,255,.1)', cursor: 'pointer' }} onClick={() => router.push('/dashboard')}>

@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { getTenantBySlug, getPublishedEvent } from '@/lib/api/public';
+import type { Event, CustomFieldDef } from '@/lib/types/public';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -22,6 +24,7 @@ const labelStyle = {
 
 export default function KayitPage() {
   const { slug } = useParams<{ slug: string }>();
+  const [event, setEvent] = useState<Event | null>(null);
   const [form, setForm] = useState({
     fullName: '',
     email: '',
@@ -29,24 +32,47 @@ export default function KayitPage() {
     organization: '',
     participantType: 'student',
   });
+  const [customData, setCustomData] = useState<Record<string, any>>({});
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Aktif etkinliği yükle — ek alan tanımlarını (customFields) buradan alıyoruz.
+  useEffect(() => {
+    (async () => {
+      try {
+        const tenant = await getTenantBySlug(slug);
+        if (!tenant) return;
+        setEvent(await getPublishedEvent(tenant.id));
+      } catch { /* sessiz geç — form yine standart alanlarla çalışır */ }
+    })();
+  }, [slug]);
+
+  const customFields: CustomFieldDef[] = event?.customFields ?? [];
+  const setCustom = (id: string, value: any) => setCustomData(d => ({ ...d, [id]: value }));
+
   const handleSubmit = async () => {
     if (!form.fullName || !form.email) return;
+
+    // Zorunlu ek alan kontrolü
+    for (const f of customFields) {
+      if (!f.required) continue;
+      const v = customData[f.id];
+      const empty = f.type === 'checkbox' ? !v : (v === undefined || v === null || String(v).trim() === '');
+      if (empty) {
+        setErrorMsg(`"${f.label}" alanı zorunludur.`);
+        setStatus('error');
+        return;
+      }
+    }
+
     setStatus('loading');
     setErrorMsg('');
 
     try {
-      const tenantRes = await fetch(`${API}/tenants/slug/${slug}`);
-      if (!tenantRes.ok) throw new Error('Tenant bulunamadı');
-      const tenant = await tenantRes.json();
+      const tenant = await getTenantBySlug(slug);
+      if (!tenant) throw new Error('Tenant bulunamadı');
 
-      const eventsRes = await fetch(`${API}/events/tenant/${tenant.id}`);
-      const events = await eventsRes.json();
-      const activeEvent = Array.isArray(events)
-        ? events.find((e: any) => e.isPublished) || events[0]
-        : null;
+      const activeEvent = event ?? await getPublishedEvent(tenant.id);
       if (!activeEvent) throw new Error('Aktif etkinlik bulunamadı');
 
       const res = await fetch(`${API}/registrations`, {
@@ -54,8 +80,8 @@ export default function KayitPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
+          customData,
           eventId: activeEvent.id,
-          eventTitle: activeEvent.title,
         }),
       });
 
@@ -71,6 +97,37 @@ export default function KayitPage() {
       setErrorMsg(err.message || 'Bir hata oluştu.');
       setStatus('error');
     }
+  };
+
+  const renderCustomField = (f: CustomFieldDef) => {
+    const val = customData[f.id] ?? '';
+    if (f.type === 'checkbox') {
+      return (
+        <label key={f.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', color: 'var(--graphite)', fontSize: '.95rem' }}>
+          <input type="checkbox" checked={!!customData[f.id]} onChange={e => setCustom(f.id, e.target.checked)} />
+          {f.label}{f.required ? ' *' : ''}
+        </label>
+      );
+    }
+    return (
+      <div key={f.id}>
+        <label style={labelStyle}>{f.label}{f.required ? ' *' : ''}</label>
+        {f.type === 'textarea' ? (
+          <textarea value={val} rows={3} placeholder={f.placeholder || ''}
+            onChange={e => setCustom(f.id, e.target.value)} style={{ ...inputStyle, resize: 'vertical' }} />
+        ) : f.type === 'select' ? (
+          <select value={val} onChange={e => setCustom(f.id, e.target.value)} style={inputStyle}>
+            <option value="">Seçiniz…</option>
+            {(f.options || []).map(opt => <option key={opt} value={opt}>{opt}</option>)}
+          </select>
+        ) : (
+          <input
+            type={f.type === 'number' ? 'number' : f.type === 'email' ? 'email' : f.type === 'phone' ? 'tel' : 'text'}
+            value={val} placeholder={f.placeholder || ''}
+            onChange={e => setCustom(f.id, e.target.value)} style={inputStyle} />
+        )}
+      </div>
+    );
   };
 
   if (status === 'success') {
@@ -103,64 +160,44 @@ export default function KayitPage() {
           {/* Ad Soyad */}
           <div>
             <label style={labelStyle}>Ad Soyad *</label>
-            <input
-              type="text"
-              required
-              value={form.fullName}
-              onChange={e => setForm(f => ({ ...f, fullName: e.target.value }))}
-              style={inputStyle}
-            />
+            <input type="text" required value={form.fullName}
+              onChange={e => setForm(f => ({ ...f, fullName: e.target.value }))} style={inputStyle} />
           </div>
 
           {/* E-posta */}
           <div>
             <label style={labelStyle}>E-posta *</label>
-            <input
-              type="email"
-              required
-              value={form.email}
-              onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-              style={inputStyle}
-            />
+            <input type="email" required value={form.email}
+              onChange={e => setForm(f => ({ ...f, email: e.target.value }))} style={inputStyle} />
           </div>
 
           {/* Telefon */}
           <div>
             <label style={labelStyle}>Telefon</label>
-            <input
-              type="tel"
-              value={form.phone}
-              onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-              placeholder="05XX XXX XX XX"
-              style={inputStyle}
-            />
+            <input type="tel" value={form.phone} placeholder="05XX XXX XX XX"
+              onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} style={inputStyle} />
           </div>
 
           {/* Kurum */}
           <div>
             <label style={labelStyle}>Kurum / Üniversite</label>
-            <input
-              type="text"
-              value={form.organization}
-              onChange={e => setForm(f => ({ ...f, organization: e.target.value }))}
-              placeholder="Ahi Evran Üniversitesi"
-              style={inputStyle}
-            />
+            <input type="text" value={form.organization} placeholder="Ahi Evran Üniversitesi"
+              onChange={e => setForm(f => ({ ...f, organization: e.target.value }))} style={inputStyle} />
           </div>
 
           {/* Katılımcı Tipi */}
           <div>
             <label style={labelStyle}>Katılımcı Tipi *</label>
-            <select
-              value={form.participantType}
-              onChange={e => setForm(f => ({ ...f, participantType: e.target.value }))}
-              style={inputStyle}
-            >
+            <select value={form.participantType}
+              onChange={e => setForm(f => ({ ...f, participantType: e.target.value }))} style={inputStyle}>
               <option value="student">Öğrenci</option>
               <option value="academic">Akademisyen</option>
               <option value="external">Dış Katılımcı</option>
             </select>
           </div>
+
+          {/* Etkinliğe özel ek alanlar */}
+          {customFields.map(renderCustomField)}
 
           {/* Hata mesajı */}
           {status === 'error' && (

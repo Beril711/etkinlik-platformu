@@ -1,120 +1,93 @@
-import { Injectable, ConflictException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { Registration, ParticipantType } from './registration.entity';
-import * as nodemailer from 'nodemailer';
-import { ConfigService } from '@nestjs/config';
+import { RegistrationsRepository } from './registrations.repository';
+import { MailService, SendResult } from '../mail/mail.service';
+import { EventsService } from '../events/events.service';
+import { TenantsService } from '../tenants/tenants.service';
+import { CreateRegistrationDto } from './dto/create-registration.dto';
+import { SendCertificateDto } from './dto/send-certificate.dto';
+
+const PARTICIPANT_TYPE_LABELS: Record<ParticipantType, string> = {
+  [ParticipantType.STUDENT]: 'Öğrenci',
+  [ParticipantType.ACADEMIC]: 'Akademisyen',
+  [ParticipantType.EXTERNAL]: 'Dış Katılımcı',
+};
 
 @Injectable()
 export class RegistrationsService {
-  private transporter: nodemailer.Transporter;
-
   constructor(
-    @InjectRepository(Registration)
-    private readonly repo: Repository<Registration>,
-    private readonly config: ConfigService,
-  ) {
-    this.transporter = nodemailer.createTransport({
-      host: this.config.get('MAIL_HOST', 'smtp.gmail.com'),
-      port: this.config.get<number>('MAIL_PORT', 587),
-      secure: false,
-      auth: {
-        user: this.config.get('MAIL_USER', ''),
-        pass: this.config.get('MAIL_PASS', ''),
-      },
+    private readonly registrationsRepository: RegistrationsRepository,
+    private readonly mailService: MailService,
+    private readonly eventsService: EventsService,
+    private readonly tenantsService: TenantsService,
+  ) {}
+
+  async create(data: CreateRegistrationDto): Promise<Registration> {
+    // NOT: Test aşamasında aynı mail ile tekrar kayıt/gönderim yapılabilsin diye
+    // çift kayıt kontrolü geçici olarak kaldırıldı. Teşekkür mail'i sorunsuz
+    // çalıştığında bu kontrolü geri eklemek için aşağıdaki yorumlu bloğu aç.
+    //
+    // const existing = await this.registrationsRepository.findByEmailAndEvent(data.email, data.eventId);
+    // if (existing) {
+    //   throw new ConflictException('Bu e-posta adresi ile zaten kayıt yapılmış.');
+    // }
+
+    const saved = await this.registrationsRepository.create(data as any);
+
+    // Etkinliğin gerçek adını/tarihini ve kurum bilgisini veritabanından çekip
+    // mail her seferinde kayıt yapılan etkinliğe göre uyarlanır.
+    const event = await this.eventsService.findOne(data.eventId);
+    const tenant = await this.tenantsService.findOne(event.tenantId);
+
+    await this.mailService.sendCertificateEmail({
+      to: data.email,
+      participantName: data.fullName,
+      eventName: event.title,
+      eventDate: this.mailService.formatEventDate(event.startDate),
+      tenantName: tenant.name,
+      contactEmail: tenant.contactEmail,
     });
-  }
-
-  async create(data: {
-    fullName: string;
-    email: string;
-    phone?: string;
-    organization?: string;
-    participantType?: ParticipantType;
-    eventId: string;
-    eventTitle?: string;
-  }): Promise<Registration> {
-    const existing = await this.repo.findOne({
-      where: { email: data.email, eventId: data.eventId },
-    });
-    if (existing) {
-      throw new ConflictException('Bu e-posta adresi ile zaten kayıt yapılmış.');
-    }
-
-    const { eventTitle, ...registrationData } = data;
-    const registration = this.repo.create(registrationData);
-    const saved = await this.repo.save(registration);
-
-    // Mail gönder
-    await this.sendConfirmationEmail(data.email, data.fullName, eventTitle || 'Etkinlik');
 
     return saved;
   }
 
-  private async sendConfirmationEmail(
-    to: string,
-    fullName: string,
-    eventTitle: string,
-  ): Promise<void> {
-    const mailUser = this.config.get('MAIL_USER', '');
-    if (!mailUser) return; // Mail ayarı yoksa geç
-
-    try {
-      await this.transporter.sendMail({
-        from: `"${eventTitle}" <${mailUser}>`,
-        to,
-        subject: `Kayıt Onayı — ${eventTitle}`,
-        html: `
-          <!DOCTYPE html>
-          <html lang="tr">
-          <head><meta charset="UTF-8"></head>
-          <body style="margin:0;padding:0;background:#F3F0E8;font-family:'Georgia',serif;">
-            <div style="max-width:560px;margin:40px auto;background:#FBFAF5;border:1px solid #DED8CC;">
-              <div style="background:#1B1916;padding:32px;text-align:center;">
-                <h1 style="margin:0;color:#F3F0E8;font-size:1.8rem;font-weight:600;">${eventTitle}</h1>
-              </div>
-              <div style="padding:40px;">
-                <p style="color:#1B1916;font-size:1.1rem;margin:0 0 16px;">Sayın <strong>${fullName}</strong>,</p>
-                <p style="color:#57524B;line-height:1.7;margin:0 0 24px;">
-                  <strong>${eventTitle}</strong> etkinliğine kaydınız başarıyla alınmıştır. 
-                  Sizi aramızda görmekten mutluluk duyacağız.
-                </p>
-                <div style="border-left:3px solid #6B1622;padding:16px 20px;background:#F0E4E2;margin:24px 0;">
-                  <p style="margin:0;color:#4E0F18;font-size:0.9rem;">
-                    Etkinlik günü bu e-postayı yanınızda bulundurmanızı öneririz.
-                  </p>
-                </div>
-                <p style="color:#57524B;line-height:1.7;margin:24px 0 0;">
-                  Sorularınız için bizimle iletişime geçebilirsiniz.
-                </p>
-              </div>
-              <div style="border-top:1px solid #DED8CC;padding:20px;text-align:center;">
-                <p style="margin:0;color:#B4ADA2;font-size:0.78rem;letter-spacing:0.1em;">
-                  © ${new Date().getFullYear()} ${eventTitle} · Etkinlik Platformu
-                </p>
-              </div>
-            </div>
-          </body>
-          </html>
-        `,
-      });
-    } catch (err) {
-      console.error('Mail gönderilemedi:', err);
-      // Mail hatası kayıt işlemini engellemez
+  /**
+   * Admin panelden manuel belge gönderimi. Kayıt tablosuna satır eklemez,
+   * sadece isim/mail/etkinlik bilgisiyle doldurulmuş belgeyi gönderir.
+   */
+  async sendManualCertificate(data: SendCertificateDto): Promise<SendResult> {
+    if (!data.fullName || !data.email || !data.eventId) {
+      throw new BadRequestException('Ad soyad, e-posta ve etkinlik seçimi zorunludur.');
     }
+
+    const event = await this.eventsService.findOne(data.eventId);
+    const tenant = await this.tenantsService.findOne(event.tenantId);
+
+    return this.mailService.sendCertificateEmail({
+      to: data.email,
+      participantName: data.fullName,
+      eventName: event.title,
+      eventDate: this.mailService.formatEventDate(event.startDate),
+      tenantName: tenant.name,
+      contactEmail: tenant.contactEmail,
+      organizerName: data.organizerName,
+      organizerTitle: data.organizerTitle,
+    });
   }
 
-  async findByEvent(eventId: string, participantType?: ParticipantType): Promise<Registration[]> {
-    const where: any = { eventId };
-    if (participantType) where.participantType = participantType;
-    return this.repo.find({ where, order: { createdAt: 'DESC' } });
+  findByEvent(eventId: string, participantType?: ParticipantType): Promise<Registration[]> {
+    return this.registrationsRepository.findByEvent(eventId, participantType);
   }
 
-  async countByEvent(eventId: string): Promise<number> {
-    return this.repo.count({ where: { eventId } });
+  countByEvent(eventId: string): Promise<number> {
+    return this.registrationsRepository.countByEvent(eventId);
   }
 
   async remove(id: string): Promise<void> {
-    await this.repo.delete(id);
+    await this.registrationsRepository.deleteById(id);
+  }
+
+  static participantTypeLabel(type: ParticipantType): string {
+    return PARTICIPANT_TYPE_LABELS[type] ?? type;
   }
 }

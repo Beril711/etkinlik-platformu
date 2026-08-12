@@ -25,7 +25,7 @@ export default function DashboardPage() {
   if (!user) return null;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--ivory)' }}>
+    <div className="dash" style={{ minHeight: '100vh', background: 'var(--ivory)' }}>
       {/* Header */}
       <header style={{ background: 'var(--ink)', borderBottom: '1px solid rgba(255,255,255,.1)', padding: '16px 32px', display: 'flex', alignItems: 'center', gap: '32px' }}>
         <div>

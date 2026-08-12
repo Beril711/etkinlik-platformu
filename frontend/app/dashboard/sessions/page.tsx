@@ -14,7 +14,7 @@ export default function SessionsPage() {
   const [error, setError] = useState('');
   const [editItem, setEditItem] = useState<any>(null);
   const [selectedEvent, setSelectedEvent] = useState('');
-  const [form, setForm] = useState({ title: '', description: '', startTime: '', endTime: '', hall: '', speakerId: '' });
+  const [form, setForm] = useState<{ title: string; description: string; startTime: string; endTime: string; hall: string; speakerIds: string[] }>({ title: '', description: '', startTime: '', endTime: '', hall: '', speakerIds: [] });
 
   useEffect(() => {
     const t = localStorage.getItem('token') || '';
@@ -51,8 +51,16 @@ export default function SessionsPage() {
 
   const onEventChange = (eventId: string) => { setSelectedEvent(eventId); loadSessions(eventId); loadSpeakers(eventId); };
 
-  const openAdd = () => { setEditItem(null); setForm({ title: '', description: '', startTime: '', endTime: '', hall: '', speakerId: '' }); setError(''); setShow(true); };
-  const openEdit = (item: any) => { setEditItem(item); setForm({ title: item.title || '', description: item.description || '', startTime: item.startTime ? item.startTime.slice(0, 16) : '', endTime: item.endTime ? item.endTime.slice(0, 16) : '', hall: item.hall || '', speakerId: item.speakerId || '' }); setError(''); setShow(true); };
+  const openAdd = () => { setEditItem(null); setForm({ title: '', description: '', startTime: '', endTime: '', hall: '', speakerIds: [] }); setError(''); setShow(true); };
+  const openEdit = (item: any) => {
+    // Eski kayıtlarda tekli speakerId olabilir; onu diziye taşı.
+    const ids = Array.isArray(item.speakerIds) && item.speakerIds.length ? item.speakerIds : (item.speakerId ? [item.speakerId] : []);
+    setEditItem(item);
+    setForm({ title: item.title || '', description: item.description || '', startTime: item.startTime ? item.startTime.slice(0, 16) : '', endTime: item.endTime ? item.endTime.slice(0, 16) : '', hall: item.hall || '', speakerIds: ids });
+    setError(''); setShow(true);
+  };
+  const toggleSpeaker = (id: string) => setForm(f => ({ ...f, speakerIds: f.speakerIds.includes(id) ? f.speakerIds.filter(x => x !== id) : [...f.speakerIds, id] }));
+  const speakerName = (id: string) => speakers.find(sp => sp.id === id)?.fullName || '';
 
   const handleSave = async () => {
     if (!form.title) { setError('Başlık zorunludur'); return; }
@@ -60,8 +68,8 @@ export default function SessionsPage() {
     const t = localStorage.getItem('token') || '';
     setSaving(true); setError('');
     try {
-      const body: any = { ...form, eventId: selectedEvent };
-      if (!body.speakerId) delete body.speakerId;
+      // Çoklu konuşmacı: speakerIds gönderilir, eski tekli speakerId temizlenir.
+      const body: any = { ...form, eventId: selectedEvent, speakerId: null };
       const url = editItem ? `http://localhost:3001/api/sessions/${editItem.id}` : 'http://localhost:3001/api/sessions';
       const res = await fetch(url, { method: editItem ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify(body) });
       if (!res.ok) { const err = await res.json(); setError(err.message || 'Hata'); return; }
@@ -112,7 +120,13 @@ export default function SessionsPage() {
               <TableCell style={{ fontSize: '.85rem' }}>{s.hall || '-'}</TableCell>
               <TableCell style={{ fontSize: '.85rem' }}>{fmtTime(s.startTime)}</TableCell>
               <TableCell style={{ fontSize: '.85rem' }}>{fmtTime(s.endTime)}</TableCell>
-              <TableCell style={{ color: 'var(--wine)', fontSize: '.85rem' }}>{s.speaker?.fullName || '-'}</TableCell>
+              <TableCell style={{ color: 'var(--wine)', fontSize: '.85rem' }}>{
+                (() => {
+                  const ids = Array.isArray(s.speakerIds) && s.speakerIds.length ? s.speakerIds : (s.speakerId ? [s.speakerId] : []);
+                  const names = ids.map(speakerName).filter(Boolean);
+                  return names.length ? names.join(', ') : '-';
+                })()
+              }</TableCell>
               <TableCell>
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <button onClick={() => openEdit(s)} style={{ fontSize: '.72rem', color: 'var(--wine)', cursor: 'pointer', background: 'none', border: 'none', fontFamily: 'Jost' }}>Düzenle</button>
@@ -139,14 +153,27 @@ export default function SessionsPage() {
                 <div><label style={labelStyle}>Başlangıç *</label><input type="datetime-local" value={form.startTime} onChange={e => setForm({ ...form, startTime: e.target.value })} style={inputStyle} /></div>
                 <div><label style={labelStyle}>Bitiş *</label><input type="datetime-local" value={form.endTime} onChange={e => setForm({ ...form, endTime: e.target.value })} style={inputStyle} /></div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                <div><label style={labelStyle}>Salon</label><input value={form.hall} onChange={e => setForm({ ...form, hall: e.target.value })} style={inputStyle} placeholder="Salon A" /></div>
-                <div><label style={labelStyle}>Konuşmacı</label>
-                  <select value={form.speakerId} onChange={e => setForm({ ...form, speakerId: e.target.value })} style={inputStyle}>
-                    <option value="">— Seçiniz —</option>
-                    {speakers.map(sp => <option key={sp.id} value={sp.id}>{sp.fullName}</option>)}
-                  </select>
-                </div>
+              <div><label style={labelStyle}>Salon</label><input value={form.hall} onChange={e => setForm({ ...form, hall: e.target.value })} style={inputStyle} placeholder="Salon A" /></div>
+              <div>
+                <label style={labelStyle}>Konuşmacılar</label>
+                <p style={{ fontSize: '.72rem', color: 'var(--stone)', margin: '0 0 8px' }}>Aynı anda sahne alan birden fazla konuşmacıyı işaretleyebilirsiniz.</p>
+                {speakers.length === 0 ? (
+                  <div style={{ fontSize: '.82rem', color: 'var(--graphite)' }}>Bu etkinlikte henüz konuşmacı yok.</div>
+                ) : (
+                  <div style={{ border: '1px solid var(--stone-soft)', background: 'var(--ivory)', maxHeight: '180px', overflowY: 'auto', padding: '6px 4px' }}>
+                    {speakers.map(sp => (
+                      <label key={sp.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 12px', cursor: 'pointer', fontSize: '.9rem', color: 'var(--ink)' }}>
+                        <input type="checkbox" checked={form.speakerIds.includes(sp.id)} onChange={() => toggleSpeaker(sp.id)} />
+                        {sp.fullName}{sp.title ? <span style={{ color: 'var(--stone)', fontSize: '.78rem' }}>· {sp.title}</span> : null}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {form.speakerIds.length > 0 && (
+                  <div style={{ fontSize: '.75rem', color: 'var(--wine)', marginTop: '6px' }}>
+                    Seçili: {form.speakerIds.map(speakerName).filter(Boolean).join(', ')}
+                  </div>
+                )}
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', padding: '20px 28px', borderTop: '1px solid var(--stone-soft)' }}>

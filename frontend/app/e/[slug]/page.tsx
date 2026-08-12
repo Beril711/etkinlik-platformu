@@ -10,6 +10,7 @@ import { Countdown } from './components/countdown';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ etkinlik?: string }>;
 }
 
 function isValidDescription(desc: string | null | undefined, slug: string): boolean {
@@ -21,9 +22,10 @@ function isValidDescription(desc: string | null | undefined, slug: string): bool
   return true;
 }
 
-export default async function PublicHomePage({ params }: PageProps) {
+export default async function PublicHomePage({ params, searchParams }: PageProps) {
   const { slug } = await params;
-  const context = await getPublicEventContext(slug);
+  const { etkinlik } = await searchParams;
+  const context = await getPublicEventContext(slug, etkinlik);
   if (!context) notFound();
 
   const { tenant, event } = context;
@@ -77,12 +79,12 @@ export default async function PublicHomePage({ params }: PageProps) {
           {hasDescription && <p style={{ marginTop: '1.5rem', maxWidth: '50ch', fontSize: '1.125rem', lineHeight: 1.7, color: 'var(--graphite)' }}>{event.description}</p>}
           <div style={{ marginTop: '2.5rem' }}><Countdown targetDate={event.startDate} /></div>
           <div className="pub-meta" style={{ marginTop: '2.5rem', borderTop: '1px solid var(--stone-soft)', borderBottom: '1px solid var(--stone-soft)' }}>
-            <div className="pub-meta-item" style={{ padding: '1.25rem 0' }}>
+            <div className="pub-meta-item" style={{ paddingTop: '1.25rem', paddingBottom: '1.25rem' }}>
               <div style={{ fontSize: '0.66rem', letterSpacing: '0.24em', textTransform: 'uppercase', color: 'var(--stone)' }}>Tarih</div>
               <div style={{ marginTop: '0.25rem', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.5rem', fontWeight: 600 }}>{dateRange}</div>
             </div>
             {event.venue && (
-              <div className="pub-meta-item" style={{ padding: '1.25rem 0' }}>
+              <div className="pub-meta-item" style={{ paddingTop: '1.25rem', paddingBottom: '1.25rem' }}>
                 <div style={{ fontSize: '0.66rem', letterSpacing: '0.24em', textTransform: 'uppercase', color: 'var(--stone)' }}>Mekân</div>
                 <div style={{ marginTop: '0.25rem', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.5rem', fontWeight: 600 }}>{event.venue}</div>
               </div>
@@ -105,7 +107,12 @@ export default async function PublicHomePage({ params }: PageProps) {
             <div className="pub-grid-speakers">
               {featuredSpeakers.map((spk, i) => (
                 <div key={spk.id} className={i < featuredSpeakers.length - 1 ? 'pub-spk-border' : ''} style={{ padding: '2.25rem 1.5rem', textAlign: 'center' }}>
-                  <div style={{ width: 78, height: 78, borderRadius: '50%', margin: '0 auto 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.7rem', fontWeight: 600, color: 'var(--ivory)', background: avatarColors[i % avatarColors.length] }}>{getInitials(spk.fullName)}</div>
+                  {spk.photo ? (
+                    <img src={`http://localhost:3001${spk.photo}`} alt={spk.fullName}
+                      style={{ width: 78, height: 78, borderRadius: '50%', objectFit: 'cover', margin: '0 auto 1rem', display: 'block' }} />
+                  ) : (
+                    <div style={{ width: 78, height: 78, borderRadius: '50%', margin: '0 auto 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.7rem', fontWeight: 600, color: 'var(--ivory)', background: avatarColors[i % avatarColors.length] }}>{getInitials(spk.fullName)}</div>
+                  )}
                   <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.25rem', fontWeight: 600 }}>{spk.fullName}</div>
                   {spk.title && <div style={{ marginTop: '0.125rem', fontSize: '0.72rem', color: 'var(--graphite)' }}>{spk.title}</div>}
                 </div>
